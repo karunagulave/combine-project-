@@ -1,0 +1,154 @@
+create database foodDeliveryDB;
+
+use fooddeliverydb;
+
+select * from coustomers_data;
+drop table  coustomers_data;
+
+
+select * from customers_data; 
+select * from orders_data; 
+select * from partner_data; 
+select * from restaurant_data;
+
+describe customers_data; 
+describe orders_data; 
+
+
+SELECT * FROM orders_data LIMIT 10;
+
+
+-- Total Records:
+select count(*)
+from orders_data;
+
+
+
+-- Duplicate Orders:
+SELECT Order_ID, COUNT(*)
+FROM Orders_data
+GROUP BY Order_ID
+HAVING COUNT(*) > 1;
+
+
+
+-- Missing Customer IDs:
+SELECT *
+FROM Orders_data
+WHERE Customer_ID IS NULL;
+
+
+
+-- order status
+SELECT Order_Status, COUNT(*)
+FROM Orders_data
+GROUP BY Order_Status;
+
+
+-- analysis queries
+
+-- total orders 
+SELECT COUNT(*) AS Total_Orders
+FROM Orders_data;
+
+
+-- Delivered Orders
+SELECT COUNT(*) AS Delivered_Orders
+FROM Orders_data
+WHERE Order_Status = 'Delivered';
+
+
+-- cancelled orders
+SELECT COUNT(*) AS Cancelled_Orders
+FROM Orders_data
+WHERE Order_Status = 'Cancelled';
+
+
+-- Average Delivery Time
+SELECT AVG(Actual_Delivery_Min)
+AS Avg_Delivery_Time
+FROM Orders_data
+WHERE Order_Status = 'Delivered';
+
+
+-- Late Delivery Orders
+SELECT COUNT(*) AS Late_Orders
+FROM Orders_data
+WHERE Order_Status = 'Delivered'
+AND Delay_Min > 0;
+
+
+-- Zone Wise Delay
+SELECT Delivery_Zone,
+    COUNT(*) AS Total_Orders,
+    AVG(Delay_Min) AS Avg_Delay
+FROM Orders_data
+WHERE Order_Status = 'Delivered'
+GROUP BY Delivery_Zone
+ORDER BY Avg_Delay DESC;
+
+
+-- Restaurant Performance Using JOIN
+SELECT r.Restaurant_Name,
+    COUNT(o.Order_ID) AS Total_Orders,
+    AVG(o.Prep_Time_Min) AS Avg_Prep_Time
+FROM Orders_data o
+JOIN Restaurant_data r
+ON o.Restaurant_ID = r.Restaurant_ID
+GROUP BY r.Restaurant_Name
+ORDER BY Avg_Prep_Time DESC;
+
+
+-- Customer Analysis Using JOIN
+SELECT
+    c.Customer_Segment,
+    COUNT(o.Order_ID) AS Total_Orders,
+    AVG(o.Customer_Rating) AS Avg_Rating
+FROM Orders_data o
+JOIN Customers_data c
+ON o.Customer_ID = c.Customer_ID
+GROUP BY c.Customer_Segment;
+
+
+-- Delivery Partner Performance
+SELECT
+    p.Partner_ID,
+    p.Vehicle_Type,
+    COUNT(o.Order_ID) AS Total_Orders,
+    AVG(o.Travel_Time_Min) AS Avg_Travel_Time,
+    AVG(o.Delay_Min) AS Avg_Delay
+FROM Orders_data o
+JOIN Partner_data p
+ON o.Partner_ID = p.Partner_ID
+WHERE o.Order_Status = 'Delivered'
+GROUP BY p.Partner_ID, p.Vehicle_Type
+ORDER BY Avg_Delay;
+
+
+
+
+-- CTE
+WITH ZoneAnalysis AS
+(
+    SELECT
+        Delivery_Zone,
+        AVG(Delay_Min) AS Avg_Delay
+    FROM Orders_data
+    WHERE Order_Status = 'Delivered'
+    GROUP BY Delivery_Zone
+)
+SELECT *
+FROM ZoneAnalysis
+ORDER BY Avg_Delay DESC;
+
+
+-- ranking
+SELECT
+    Partner_ID,
+    AVG(Travel_Time_Min) AS Avg_Travel,
+    RANK() OVER (
+        ORDER BY AVG(Travel_Time_Min)
+    ) AS Partner_Rank
+FROM Orders_data
+WHERE Order_Status = 'Delivered'
+GROUP BY Partner_ID;
